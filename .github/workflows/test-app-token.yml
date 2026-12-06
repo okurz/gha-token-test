@@ -20,18 +20,24 @@ jobs:
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       - name: Test token authentication
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           echo "Testing GitHub App token authentication..."
           gh api user --jq '.login'
           echo "✓ Token authenticated successfully"
 
       - name: Test read PR data
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           echo "Testing read access to PR data..."
           gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }} --jq '.title'
           echo "✓ Can read PR data"
 
       - name: Test write comment on PR
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           echo "Testing write access (posting comment)..."
 
