@@ -1,0 +1,7 @@
+paths:
+  'README.md':
+    - Test checklist pattern 1: README changes
+  'docs/**':
+    - Test checklist pattern 2: Documentation changes
+  '*.md':
+    - Test checklist pattern 3: All markdown files

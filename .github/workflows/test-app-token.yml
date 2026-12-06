@@ -1,0 +1,70 @@
+name: Test GitHub App Token
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  test-app-token:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Test token authentication
+        run: |
+          echo "Testing GitHub App token authentication..."
+          gh api user --jq '.login'
+          echo "✓ Token authenticated successfully"
+
+      - name: Test read PR data
+        run: |
+          echo "Testing read access to PR data..."
+          gh api repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }} --jq '.title'
+          echo "✓ Can read PR data"
+
+      - name: Test write comment on PR
+        run: |
+          echo "Testing write access (posting comment)..."
+
+          COMMENT_BODY="## GitHub App Token Test ✓
+
+          This is a test comment posted using a GitHub App installation token.
+
+          **Test details:**
+          - Event: \`${{ github.event_name }}\`
+          - PR number: #${{ github.event.pull_request.number }}
+          - Head repo: \`${{ github.event.pull_request.head.repo.full_name }}\`
+          - Base repo: \`${{ github.event.pull_request.base.repo.full_name }}\`
+          - Token type: GitHub App installation token
+
+          **Result:** ${{ github.event.pull_request.head.repo.full_name == github.repository && 'Same repo' || 'Fork PR' }}
+
+          If you can see this comment, the GitHub App token has write access!"
+
+          gh api repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments \
+            -f body="$COMMENT_BODY"
+
+          echo "✓ Successfully posted comment"
+
+      - name: Summary
+        run: |
+          echo "## Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**GitHub App Token Test Results:**" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Token authentication: SUCCESS" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Read PR data: SUCCESS" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ Write comment: SUCCESS" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**PR Type:** ${{ github.event.pull_request.head.repo.full_name == github.repository && 'Same repository' || 'Fork PR' }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Conclusion:** GitHub App installation tokens ${{ github.event.pull_request.head.repo.full_name == github.repository && 'work for same-repo PRs' || 'WORK for fork PRs under pull_request event!' }}" >> $GITHUB_STEP_SUMMARY
